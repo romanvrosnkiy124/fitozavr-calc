@@ -238,6 +238,9 @@
                 <div class="section-header"><div class="section-title">📅 Действия</div></div>
                 <button class="btn-outline" onclick="triggerMenu()">Составить меню на завтра</button>
                 <button class="btn-outline" onclick="triggerPDF()">📄 Скачать отчет PDF</button>
+                <button class="btn-outline" onclick="sendBotAction('glass')">Мой стакан</button>
+                <button class="btn-outline" onclick="sendBotAction('reminders')">Напоминания</button>
+                <button class="btn-outline" onclick="sendBotAction('support')">Поддержка</button>
             </div>
         </div>
 
@@ -339,17 +342,28 @@
             });
         }
 
+        // Menu-button Mini Apps cannot use sendData. Return to the bot with a start payload.
+        function sendBotAction(action) {
+            if (params.get('launch') === 'menu' || tg.initDataUnsafe?.query_id) {
+                const payload = "app_" + action.replace(".", "p");
+                tg.openTelegramLink("https://t.me/Fitozavr_bot?start=" + encodeURIComponent(payload));
+                tg.close();
+            } else {
+                tg.sendData(action);
+            }
+        }
+
         function addWater(amount) {
             try { tg.HapticFeedback.impactOccurred('light'); } catch(e){}
-            tg.sendData(`add_water_${amount}`);
+            sendBotAction(`add_water_${amount}`);
             let current = parseInt(document.getElementById('water-val').innerText);
             document.getElementById('water-val').innerText = (current + amount) + " мл";
         }
 
-        function triggerScan() { try { tg.HapticFeedback.impactOccurred('medium'); } catch(e){} tg.sendData("scan_food"); }
-        function triggerMenu() { try { tg.HapticFeedback.impactOccurred('medium'); } catch(e){} tg.sendData("get_menu"); }
-        function triggerPDF() { try { tg.HapticFeedback.notificationOccurred('success'); } catch(e){} tg.sendData("generate_pdf"); }
-        function triggerHistory() { try { tg.HapticFeedback.impactOccurred('medium'); } catch(e){} tg.sendData("get_history"); }
+        function triggerScan() { try { tg.HapticFeedback.impactOccurred('medium'); } catch(e){} sendBotAction("scan_food"); }
+        function triggerMenu() { try { tg.HapticFeedback.impactOccurred('medium'); } catch(e){} sendBotAction("get_menu"); }
+        function triggerPDF() { try { tg.HapticFeedback.notificationOccurred('success'); } catch(e){} sendBotAction("generate_pdf"); }
+        function triggerHistory() { try { tg.HapticFeedback.impactOccurred('medium'); } catch(e){} sendBotAction("get_history"); }
 
         const modal = document.getElementById('weightModal');
         const weightInput = document.getElementById('weightInput');
@@ -357,10 +371,11 @@
         function closeModal() { modal.style.display = 'none'; }
         function saveWeight() {
             const val = weightInput.value;
-            if (val && !isNaN(val)) { tg.sendData(`save_weight_${val}`); closeModal(); }
+            if (val && !isNaN(val)) { sendBotAction(`save_weight_${val}`); closeModal(); }
             else { tg.showAlert("Введите число"); }
         }
         window.onclick = function(event) { if (event.target == modal) closeModal(); }
     </script>
 </body>
 </html>
+
